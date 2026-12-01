@@ -25,4 +25,4 @@ output/: made by the scripts.
 
 ## Who made it, and when was it last updated?
 Sahoj Mokkala, Created: 11/1/2026
-Updated: 11/6/2026
+Updated: 12/1/2026
