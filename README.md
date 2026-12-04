@@ -11,7 +11,7 @@ who Rachel Tataman who is an enthusiast in the field. She updated this data last
 Source: Kaggle, Rachael Tatman, 2017 File: DigiDB_digimonlist.csv
 
 ## How do I run it?
-Open sta220-dashboard.Rproj, then run scripts/01_import.R and set working directory to archive2() in data.
+Open sta220-dashboard.Rproj, then run scripts/01_import.R and set working directory to data in sta220 dashboard.
 
 ## What does each script do?
 01_import.R Converts the source data table into a usable dataset called
