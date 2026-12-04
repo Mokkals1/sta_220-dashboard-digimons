@@ -1,11 +1,11 @@
 library(tidyverse)
-digimon <- read_delim("Digimon.csv", delim = ";", show_col_types = FALSE)
+digimon <- read_delim("data/Digimon.csv", delim = ";", show_col_types = FALSE)
 view(digimon)
-reqs    <- read_delim("Digivolution Requirements.csv", delim = ";", show_col_types = FALSE)
-evos    <- read_delim("Digivolutions.csv", delim = ";", show_col_types = FALSE) |> 
+reqs    <- read_delim("data/Digivolution Requirements.csv", delim = ";", show_col_types = FALSE)
+evos    <- read_delim("data/Digivolutions.csv", delim = ";", show_col_types = FALSE) |> 
   filter(!is.na(`Digivolves from`), !is.na(`Digivolves to`))
-sbd     <- read_delim("Skills by Digimon.csv", delim = ";", show_col_types = FALSE)
-skills  <- read_delim("Skills.csv", delim = ";", show_col_types = FALSE)
+sbd     <- read_delim("data/Skills by Digimon.csv", delim = ";", show_col_types = FALSE)
+skills  <- read_delim("data/Skills.csv", delim = ";", show_col_types = FALSE)
 view(reqs)
 view(evos)
 view(sbd)
