@@ -15,6 +15,8 @@ digimon <- read_delim("data/Digimon.csv", delim = ";", show_col_types = FALSE) |
 ui <- page_sidebar(
   title = "Digimon Attack vs Stage",
   sidebar = sidebar(
+    width = 240,
+    open = "desktop",
     selectInput(
       "attack_level",
       "Select Attack Level:",
@@ -39,13 +41,25 @@ ui <- page_sidebar(
     textOutput("selected_stage_label"),
     
     hr(),
+    
+    sliderInput(
+      "top_n",
+      "Top Digimon in Dumbbell Chart:",
+      min = 5,
+      max = 30,
+      value = 15,
+      step = 5
+    ),
+    hr(),
+    
     helpText(
       "How it works: Choose a training level.",
       "Use the scatterplot to stop stage trends, then sort and search the table",
       "below to identify exact targets to route in DigiPathFinder.",
-      "How it works: Choose a training level and drag the stage slider up ",
+      "Choose a training level and drag the stage slider up ",
       "(e.g., to 7 for Mega+ or 8 for Ultra) to isolate the highest evolutions. ",
-      "Use the table below to find exact targets for DigiPathFinder."
+      "Use the table below to find exact targets for DigiPathFinder.",
+      "As you progress through the game's story, Stronger stage digimon will be available."
     )
   ),
   p("This app's goal is to help further demonstate certain patterns with digimon stages and their levels as well as 
@@ -54,8 +68,18 @@ ui <- page_sidebar(
     ),
   br(),
   strong("How do attack stats scale across stages overall?"),
+  card(
+    full_screen = TRUE,
+    plotOutput("Scatterplot")
+    ),
   
-  plotOutput("Scatterplot"),
+  br(),
+  strong("Which top Digimon gain the most Attack from Level 1 to Level 99?"),
+  card(
+    full_screen = TRUE,
+    card_header("Stat Growth Dumbbell Chart (Level 1 vs. Level 99 Attack)"),
+    plotOutput("dumbbell_plot", height = "320px")
+    ),
   
   p("I created a data table to turn visual patterns from the earlier scatterplot into specific Digimon that can be picked to
     to view attack growth and other hidden stats like attribute/type and elements that may affect how users build digimon teams.
@@ -65,16 +89,14 @@ ui <- page_sidebar(
   br(),
   strong("Which specific Digimon should I actually build?"),
   card(
+    full_screen = TRUE,
     card_header("Digimon Target Finder (Sort and Search)"),
     DTOutput("digimon_table")
   )
-  
 )
 
 # Define server logic ----
 server <- function(input, output) {
-  
-  # Map each column value to its corresponding point color
   point_colors <- c(
     "ATK lvl 1" = "pink",
     "ATK lvl 50" = "darkblue",
@@ -101,6 +123,63 @@ server <- function(input, output) {
         caption = "Source: Digimon Database by LianeBrisebois"
       ) +
       theme_minimal()
+  })
+  
+  # New Dumbbell Chart output
+  output$dumbbell_plot <- renderPlot({
+    top_df <- filtered_digimon() |>
+      slice_max(order_by = `ATK lvl 99`, n = input$top_n, with_ties = FALSE) |>
+      # Reorder Digimon factor so the highest Level 99 ATK appears at the top
+      mutate(Digimon = fct_reorder(Digimon, `ATK lvl 99`)) |>
+      # Pivot longer so ggplot generates a clean legend for Level 1 vs Level 99
+      pivot_longer(
+        cols = c(`ATK lvl 1`, `ATK lvl 99`),
+        names_to = "Level",
+        values_to = "Attack"
+      )
+    
+    # Create a wide version specifically for the horizontal connecting lines
+    segment_df <- filtered_digimon() |>
+      slice_max(order_by = `ATK lvl 99`, n = input$top_n, with_ties = FALSE) |>
+      mutate(Digimon = fct_reorder(Digimon, `ATK lvl 99`))
+    
+    ggplot() +
+      # Horizontal line connecting Level 1 ATK to Level 99 ATK
+      geom_segment(
+        data = segment_df,
+        aes(
+          x = `ATK lvl 1`,
+          xend = `ATK lvl 99`,
+          y = Digimon,
+          yend = Digimon
+        ),
+        color = "gray",
+        linewidth = 1.5
+      ) +
+      # Starting and ending dots
+      geom_point(
+        data = top_df,
+        aes(x = Attack, y = Digimon, color = Level),
+        size = 3.8
+      ) +
+      scale_color_manual(
+        values = c("ATK lvl 1" = "orange", "ATK lvl 99" = "blue"),
+        labels = c("ATK lvl 1" = "Level 1 Attack", "ATK lvl 99" = "Level 99 Attack")
+      ) +
+      labs(
+        title = paste0("Top ", input$top_n, " Digimon Attack Growth (", stage_levels[input$min_stage], "+)"),
+        subtitle = "Horizontal span represents total Attack gained from Level 1 to Level 99",
+        x = "Attack Stat",
+        y = NULL,
+        color = "Training Level",
+        caption = "Source: Digimon Database by LianeBrisebois"
+      ) +
+      theme_minimal(base_size = 13) +
+      theme(
+        legend.position = "top",
+        panel.grid.major.y = element_line(color = "white"),
+        panel.grid.minor = element_blank()
+      )
   })
   
   output$digimon_table <- renderDT({
