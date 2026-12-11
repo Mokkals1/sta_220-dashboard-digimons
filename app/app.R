@@ -36,7 +36,9 @@ ui <- page_sidebar(
   plotOutput("Scatterplot"),
   
   p("I created a data table to turn visual patterns from the earlier scatterplot into specific Digimon that can be picked to
-    to view attack growth and other hidden stats like attribute/type and elements that may affect how users build digimon teams."
+    to view attack growth and other hidden stats like attribute/type and elements that may affect how users build digimon teams.
+    The whole goal is for users to find the digimon that they want at any specific stage, since depending on how far you are into
+    the game. The highest stage of digimon is improved."
     ),
   br(),
   strong("Which specific Digimon should I actually build?"),
