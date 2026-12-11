@@ -3,8 +3,14 @@ library(bslib)
 library(tidyverse)
 library(DT)
 
+stage_levels <- c(
+  "Baby", "In-Training", "Rookie", "Champion", 
+  "Armor", "Ultimate", "Mega", "Ultra"
+)
+
 digimon <- read_delim("data/Digimon.csv", delim = ";", show_col_types = FALSE) |> 
-  mutate(ATK_Growth = `ATK lvl 99` - `ATK lvl 1`)
+  mutate(ATK_Growth = `ATK lvl 99` - `ATK lvl 1`,
+         Stage = factor(Stage, levels = stage_levels, ordered = TRUE))
 # Define UI ----
 ui <- page_sidebar(
   title = "Digimon Attack vs Stage",
@@ -19,11 +25,27 @@ ui <- page_sidebar(
       ),
       selected = "ATK lvl 50"
     ),
+    
+    sliderInput(
+      "min_stage",
+      "Minimum Evolution Stage:",
+      min = 1,
+      max = length(stage_levels),
+      value = 1,
+      step = 1,
+      ticks = TRUE
+    ),
+    # Displays the text name of the currently selected slider position
+    textOutput("selected_stage_label"),
+    
     hr(),
     helpText(
       "How it works: Choose a training level.",
       "Use the scatterplot to stop stage trends, then sort and search the table",
-      "below to identify exact targets to route in DigiPathFinder."
+      "below to identify exact targets to route in DigiPathFinder.",
+      "How it works: Choose a training level and drag the stage slider up ",
+      "(e.g., to 7 for Mega+ or 8 for Ultra) to isolate the highest evolutions. ",
+      "Use the table below to find exact targets for DigiPathFinder."
     )
   ),
   p("This app's goal is to help further demonstate certain patterns with digimon stages and their levels as well as 
@@ -46,6 +68,7 @@ ui <- page_sidebar(
     card_header("Digimon Target Finder (Sort and Search)"),
     DTOutput("digimon_table")
   )
+  
 )
 
 # Define server logic ----
@@ -57,6 +80,16 @@ server <- function(input, output) {
     "ATK lvl 50" = "darkblue",
     "ATK lvl 99" = "lightblue"
   )
+  
+  output$selected_stage_label <- renderText({
+    paste0("Showing: ", stage_levels[input$min_stage], " and above")
+  })
+  
+  # Shared reactive dataset filtered by the stage slider
+  filtered_digimon <- reactive({
+    digimon |>
+      filter(as.numeric(Stage) >= input$min_stage)
+  })
   
   output$Scatterplot <- renderPlot({
     ggplot(digimon, aes(x = Stage, y = .data[[input$attack_level]])) +
@@ -71,11 +104,11 @@ server <- function(input, output) {
   })
   
   output$digimon_table <- renderDT({
-    digimon |> 
+    filtered_digimon() |> 
       select(Digimon, Stage, Type, Attribute, all_of(input$attack_level), ATK_Growth) |> 
       arrange(desc(.data[[input$attack_level]])) |> 
       datatable(
-        options = list(pageLength = 10, searchHighlight = TRUE),
+        options = list(pageLength = 8, searchHighlight = TRUE),
         rownames = FALSE
       )
   })
