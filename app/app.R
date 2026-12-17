@@ -124,6 +124,36 @@ server <- function(input, output) {
       ) +
       theme_minimal()
   })
+  output$Scatterplot <- renderPlot({
+    # Calculate the average attack for the currently filtered data
+    avg_atk <- mean(filtered_digimon()[[input$attack_level]], na.rm = TRUE)
+    
+    ggplot(filtered_digimon(), aes(x = Stage, y = .data[[input$attack_level]])) +
+      geom_point(color = point_colors[input$attack_level], alpha = 0.7, size = 2.5) +
+      # Add the benchmark line
+      geom_hline(
+        yintercept = avg_atk, 
+        linetype = "dashed", 
+        color = "red", 
+        linewidth = 0.8
+      ) +
+      # Label the line on the right side of the plot
+      annotate(
+        "text",
+        x = Inf, y = avg_atk,
+        label = paste("Avg:", round(avg_atk, 1)),
+        hjust = 1.1, vjust = -0.5,
+        color = "red",
+        fontface = "bold"
+      ) +
+      labs(
+        title = paste("Relationship between Stage and", input$attack_level),
+        x = "Stage",
+        y = "Attack",
+        caption = "Source: Digimon Database by LianeBrisebois"
+      ) +
+      theme_minimal()
+  })
   
   # New Dumbbell Chart output
   output$dumbbell_plot <- renderPlot({
